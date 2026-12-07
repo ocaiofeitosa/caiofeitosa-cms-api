@@ -143,4 +143,32 @@ export async function projectsRoutes(app: FastifyInstance) {
         .send({ error: "Erro interno ao atualizar projeto" });
     }
   });
+
+  // DELETE PROJECT ROUTE //
+  app.delete("/projects/:id", async (req, res) => {
+    try {
+      const parsedId = ProjectIdParamsSchema.safeParse(req.params);
+      if (!parsedId.success) return res.status(400).send(parsedId.error.issues);
+
+      await prisma.project.delete({
+        where: { id: parsedId.data.id },
+      });
+
+      return res.status(204).send();
+    } catch (error) {
+      req.log.error(error);
+
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === "P2025")
+          return res.status(404).send({ error: "O id informado não existe" });
+        if (error.code === "P2003")
+          return res.status(400).send({
+            error:
+              "Não é possível excluir o projeto pois ele possui vínculos relacionados",
+          });
+      }
+
+      return res.status(500).send({ error: "Erro interno ao deletar projeto" });
+    }
+  });
 }
