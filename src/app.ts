@@ -2,7 +2,7 @@ import fastify from "fastify";
 import { env } from "./env.js";
 import fastifyHelmet from "@fastify/helmet";
 import fastifyCors from "@fastify/cors";
-import { projectsRoutes } from "./routes/projects.routes.js";
+import { projectsRoutes } from "./modules/projects/projects.route.js";
 
 export async function buildApp() {
   const enableLogger = env.NODE_ENV !== "test";
