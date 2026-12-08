@@ -102,6 +102,25 @@ export async function userLogin(req: FastifyRequest, res: FastifyReply) {
 
 // USER DETAILS ROUTE //
 export async function userDetails(req: FastifyRequest, res: FastifyReply) {
-  const userData = req.user;
-  return res.send({ profile: userData });
+  try {
+    const { id } = req.user;
+    const user = await prisma.user.findUnique({
+      where: {
+        id,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+      },
+    });
+    if (!user) return res.status(401).send({ error: "Usuário não encontrado" });
+    return res.status(200).send(user);
+  } catch (error) {
+    req.log.error(error);
+    return res
+      .status(500)
+      .send({ error: "Erro interno ao buscar dados de usuário" });
+  }
 }
