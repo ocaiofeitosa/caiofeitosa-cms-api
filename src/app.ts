@@ -22,7 +22,7 @@ export async function buildApp() {
     crossOriginResourcePolicy: { policy: "cross-origin" },
   });
 
-  await server.register(fastifyCookie, { hook: "preHandler" });
+  await server.register(fastifyCookie);
 
   await server.register(fastifyJwt, {
     secret: env.JWT_SECRET,
@@ -35,7 +35,7 @@ export async function buildApp() {
       try {
         await req.jwtVerify();
       } catch (error) {
-        res.status(401).send({ error: "Token inválido ou ausente" });
+        return res.status(401).send({ error: "Token inválido ou ausente" });
       }
     },
   );
