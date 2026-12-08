@@ -44,8 +44,8 @@ export async function postProject(req: FastifyRequest, res: FastifyReply) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === "P2002")
         return res
-          .status(400)
-          .send({ error: "Já existe um projeto com este slug" });
+          .status(409)
+          .send({ error: "Já existe um projeto com este título" });
       if (error.code === "P2003")
         return res
           .status(400)
@@ -108,7 +108,7 @@ export async function updateProjectById(
     const parsedId = ProjectIdParamsSchema.safeParse(req.params);
     if (!parsedId.success)
       return res.status(400).send({
-        error: parsedId.error.issues[0]?.message ?? "Dados inválidos",
+        error: "Dados inválidos",
       });
 
     const parsedBody = ProjectPostSchema.partial().safeParse(req.body);
@@ -130,7 +130,6 @@ export async function updateProjectById(
 
     return res.status(200).send(updateProject);
   } catch (error) {
-    req.log.error(error);
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === "P2025")
         return res.status(404).send({ error: "O id informado não existe" });
@@ -143,7 +142,7 @@ export async function updateProjectById(
           .status(400)
           .send({ error: "Categoria informada não encontrada" });
     }
-
+    req.log.error(error);
     return res.status(500).send({ error: "Erro interno ao atualizar projeto" });
   }
 }
@@ -162,18 +161,11 @@ export async function deleteProject(req: FastifyRequest, res: FastifyReply) {
 
     return res.status(204).send();
   } catch (error) {
-    req.log.error(error);
-
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === "P2025")
         return res.status(404).send({ error: "O id informado não existe" });
-      if (error.code === "P2003")
-        return res.status(400).send({
-          error:
-            "Não é possível excluir o projeto pois ele possui vínculos relacionados",
-        });
     }
-
+    req.log.error(error);
     return res.status(500).send({ error: "Erro interno ao deletar projeto" });
   }
 }

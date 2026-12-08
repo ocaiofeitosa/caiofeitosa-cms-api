@@ -9,7 +9,11 @@ import {
 
 export async function projectRoutes(app: FastifyInstance) {
   // Post Project Route //
-  app.post("/projects", postProject);
+  app.post(
+    "/projects",
+    { onRequest: [app.authenticate, app.requireAdmin] },
+    postProject,
+  );
 
   // GET PROJECT ROUTE, where published field is optional but safeParsed through zodSchema //
   app.get("/projects", getProjects);
@@ -18,8 +22,16 @@ export async function projectRoutes(app: FastifyInstance) {
   app.get("/projects/:slug", getProjectBySlug);
 
   // PATCH PROJECT ROUTE //
-  app.patch("/projects/:id", updateProjectById);
+  app.patch(
+    "/projects/:id",
+    { onRequest: [app.authenticate, app.requireAdmin] },
+    updateProjectById,
+  );
 
   // DELETE PROJECT ROUTE //
-  app.delete("/projects/:id", deleteProject);
+  app.delete(
+    "/projects/:id",
+    { onRequest: [app.authenticate, app.requireAdmin] },
+    deleteProject,
+  );
 }

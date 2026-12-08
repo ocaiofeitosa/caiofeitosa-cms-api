@@ -9,6 +9,7 @@ type JwtUser = {
 declare module "fastify" {
   interface FastifyInstance {
     authenticate: (req: FastifyRequest, res: FastifyReply) => Promise<void>;
+    requireAdmin: (req: FasttifyRequest, res: FastifyReply) => Promise<void>;
   }
 }
 
