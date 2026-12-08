@@ -124,3 +124,9 @@ export async function userDetails(req: FastifyRequest, res: FastifyReply) {
       .send({ error: "Erro interno ao buscar dados de usuário" });
   }
 }
+
+// USER LOGOUT ROUTE //
+export async function userLogout(_req: FastifyRequest, res: FastifyReply) {
+  res.clearCookie("access_token", { path: "/" });
+  return res.status(200).send({ message: "Logout realizado com sucesso" });
+}
