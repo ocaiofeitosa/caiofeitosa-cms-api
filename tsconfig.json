@@ -15,5 +15,5 @@
 
     "noEmit": true
   },
-  "include": ["src", "prisma7.config.ts"]
+  "include": ["src", "src/types", "prisma7.config.ts"]
 }
