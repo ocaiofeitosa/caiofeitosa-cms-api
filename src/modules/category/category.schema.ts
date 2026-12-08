@@ -11,3 +11,7 @@ export const CategoryPostSchema = z.object({
       error: "O título precisa conter pelo menos uma letra ou um número",
     }),
 });
+
+export const CategoryEditSchema = z.object({
+  id: z.coerce.number().int().min(1),
+});
