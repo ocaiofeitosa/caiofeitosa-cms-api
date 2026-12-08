@@ -6,6 +6,8 @@ import { projectRoutes } from "./modules/project/project.route.js";
 import { userRoute } from "./modules/user/user.route.js";
 import fastifyJwt from "@fastify/jwt";
 import fastifyCookie from "@fastify/cookie";
+import { prisma } from "./lib/prisma.js";
+import { Role } from "./generated/prisma/enums.js";
 
 export async function buildApp() {
   const enableLogger = env.NODE_ENV !== "test";
@@ -36,6 +38,30 @@ export async function buildApp() {
         await req.jwtVerify();
       } catch (error) {
         return res.status(401).send({ error: "Token inválido ou ausente" });
+      }
+    },
+  );
+
+  server.decorate(
+    "requireAdmin",
+    async function (req: FastifyRequest, res: FastifyReply) {
+      try {
+        const { id } = req.user;
+        const existingUser = await prisma.user.findUnique({
+          where: { id },
+          select: { role: true },
+        });
+        if (!existingUser)
+          return res.status(401).send({ error: "Usuário não encontrado" });
+        if (existingUser.role !== Role.ADMIN)
+          return res
+            .status(403)
+            .send({ error: "Você não tem permissão de acesso" });
+      } catch (error) {
+        req.log.error(error);
+        return res
+          .status(500)
+          .send({ error: "Erro interno ao verificar permissões" });
       }
     },
   );
