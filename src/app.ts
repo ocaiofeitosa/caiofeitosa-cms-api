@@ -8,6 +8,7 @@ import fastifyJwt from "@fastify/jwt";
 import fastifyCookie from "@fastify/cookie";
 import { prisma } from "./lib/prisma.js";
 import { Role } from "./generated/prisma/enums.js";
+import { categoryRoutes } from "./modules/category/category.route.js";
 
 export async function buildApp() {
   const enableLogger = env.NODE_ENV !== "test";
@@ -68,6 +69,7 @@ export async function buildApp() {
 
   await server.register(projectRoutes);
   await server.register(userRoute);
+  await server.register(categoryRoutes);
   server.get("/health", async () => {
     return { status: "ok" };
   });
