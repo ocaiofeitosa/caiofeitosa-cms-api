@@ -48,7 +48,7 @@ export async function postProject(req: FastifyRequest, res: FastifyReply) {
           .send({ error: "Já existe um projeto com este título" });
       if (error.code === "P2003")
         return res
-          .status(400)
+          .status(409)
           .send({ error: "Categoria informada não encontrada" });
     }
     req.log.error(error);
