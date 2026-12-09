@@ -9,7 +9,10 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1),
   DATABASE_URL_POOLED: z.string().min(1),
   JWT_SECRET: z.string().min(32),
-  CORS_ORIGIN: z.string().default("http://localhost:3000"),
+  CORS_ORIGIN: z
+    .string()
+    .default("http://localhost:3000")
+    .transform((v) => v.split(",").map((o) => o.trim())),
   HOST: z.string().default("127.0.0.1"),
 });
 
