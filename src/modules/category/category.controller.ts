@@ -1,7 +1,10 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../lib/prisma.js";
-import { CategoryEditSchema, CategoryPostSchema } from "./category.schema.js";
+import {
+  CategoryIdParamsSchema,
+  CategoryPostSchema,
+} from "./category.schema.js";
 import { slugify } from "../../lib/slugify.js";
 
 export async function postCategory(req: FastifyRequest, res: FastifyReply) {
@@ -69,7 +72,7 @@ export async function getCategories(req: FastifyRequest, res: FastifyReply) {
 
 export async function editCategory(req: FastifyRequest, res: FastifyReply) {
   try {
-    const safeParseId = CategoryEditSchema.safeParse(req.params);
+    const safeParseId = CategoryIdParamsSchema.safeParse(req.params);
     if (!safeParseId.success)
       return res.status(400).send({
         error: safeParseId.error.issues[0]?.message ?? "Dados inválidos",
@@ -110,5 +113,32 @@ export async function editCategory(req: FastifyRequest, res: FastifyReply) {
   }
 }
 
-export async function deleteCategory(req: FastifyRequest, res: FastifyReply) {}
- 
+export async function deleteCategory(req: FastifyRequest, res: FastifyReply) {
+  try {
+    const safeParseId = CategoryIdParamsSchema.safeParse(req.params);
+    if (!safeParseId.success)
+      return res.status(400).send({
+        error: safeParseId.error.issues[0]?.message ?? "Dados inválidos",
+      });
+
+    await prisma.category.delete({
+      where: { id: safeParseId.data.id },
+    });
+
+    return res.status(204).send();
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === "P2025")
+        return res.status(404).send({ error: "O id informado não existe" });
+      if (error.code === "P2003")
+        return res.status(409).send({
+          error:
+            "Esta categoria possui projetos; mova-os para outra categoria antes de apagá-la",
+        });
+    }
+
+    req.log.error(error);
+
+    return res.status(500).send({ error: "Erro interno ao deletar categoria" });
+  }
+}
