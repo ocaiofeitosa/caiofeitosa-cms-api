@@ -12,6 +12,6 @@ export const CategoryPostSchema = z.object({
     }),
 });
 
-export const CategoryEditSchema = z.object({
+export const CategoryIdParamsSchema = z.object({
   id: z.coerce.number().int().min(1),
 });
