@@ -1,9 +1,11 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   ProjectIdParamsSchema,
+  ProjectPatchSchema,
   ProjectPostSchema,
   ProjectQuerySchema,
   ProjectSlugParamsSchema,
+  THUMBNAIL_IN_IMAGES_MESSAGE,
 } from "./project.schema.js";
 import { prisma } from "../../lib/prisma.js";
 import { slugify } from "../../lib/slugify.js";
@@ -111,7 +113,7 @@ export async function updateProjectById(
         error: "Dados inválidos",
       });
 
-    const parsedBody = ProjectPostSchema.partial().safeParse(req.body);
+    const parsedBody = ProjectPatchSchema.safeParse(req.body);
     if (!parsedBody.success)
       return res.status(400).send(parsedBody.error.issues);
     if (Object.keys(parsedBody.data).length === 0)
@@ -119,6 +121,19 @@ export async function updateProjectById(
         error:
           "Ao atualizar um projeto, é obrigatório editar pelo menos um campo",
       });
+
+    const { thumbnail, images } = parsedBody.data;
+    if (thumbnail !== undefined || images !== undefined) {
+      // Compara com o que já está salvo quando só um dos campos é enviado
+      const current = await prisma.project.findUnique({
+        where: { id: parsedId.data.id },
+        select: { thumbnail: true, images: true },
+      });
+      if (!current)
+        return res.status(404).send({ error: "O id informado não existe" });
+      if ((images ?? current.images).includes(thumbnail ?? current.thumbnail))
+        return res.status(400).send({ error: THUMBNAIL_IN_IMAGES_MESSAGE });
+    }
 
     const updateProject = await prisma.project.update({
       where: { id: parsedId.data.id },
