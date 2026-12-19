@@ -12,18 +12,9 @@ export async function createUser(req: FastifyRequest, res: FastifyReply) {
   const userParse = CreateUserSchema.safeParse(req.body);
   if (!userParse.success)
     return res.status(400).send({
-      error: userParse.error.issues,
+      error: userParse.error.issues[0]?.message ?? "Dados inválidos",
     });
-  const existingUser = await prisma.user.findUnique({
-    where: {
-      email: userParse.data.email,
-    },
-  });
-  if (existingUser) {
-    return res
-      .status(409)
-      .send({ error: "Já existe um usuário com esse e-mail" });
-  }
+
   try {
     const hash = await bcrypt.hash(userParse.data.password, SALT_ROUNDS);
     const user = await prisma.user.create({
@@ -31,8 +22,9 @@ export async function createUser(req: FastifyRequest, res: FastifyReply) {
         name: userParse.data.name,
         email: userParse.data.email,
         passwordHash: hash,
+        role: "VIEWER",
       },
-      select: { id: true, name: true, email: true },
+      select: { id: true, name: true, email: true, role: true },
     });
     return res.status(201).send(user);
   } catch (error) {
@@ -42,7 +34,7 @@ export async function createUser(req: FastifyRequest, res: FastifyReply) {
     ) {
       return res
         .status(409)
-        .send({ error: "Já existe um usuário com esse e-mail" });
+        .send({ error: "Já existe uma conta com esse e-mail" });
     }
     req.log.error(error);
     return res
