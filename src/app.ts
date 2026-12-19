@@ -1,6 +1,7 @@
 import fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import { env } from "./env.js";
 import fastifyHelmet from "@fastify/helmet";
+import fastifyRateLimit from "@fastify/rate-limit";
 import fastifyCors from "@fastify/cors";
 import { projectRoutes } from "./modules/project/project.route.js";
 import { userRoute } from "./modules/user/user.route.js";
@@ -14,7 +15,10 @@ import { uploadRoute } from "./modules/upload/upload.route.js";
 export async function buildApp() {
   const enableLogger = env.NODE_ENV !== "test";
 
-  const server = fastify({ logger: enableLogger });
+  const server = fastify({
+    logger: enableLogger,
+    trustProxy: (_address, hop) => hop < 1,
+  });
 
   await server.register(fastifyCors, {
     origin: env.CORS_ORIGIN,
@@ -31,6 +35,14 @@ export async function buildApp() {
   await server.register(fastifyJwt, {
     secret: env.JWT_SECRET,
     cookie: { cookieName: "access_token", signed: false },
+  });
+
+  await server.register(fastifyRateLimit, {
+    errorResponseBuilder: (_req, context) => ({
+      statusCode: 429,
+      error: "Muitas tentativas. Tente novamente em instantes.",
+      retryAfter: context.after,
+    }),
   });
 
   server.decorate(
