@@ -68,6 +68,37 @@ export async function buildApp() {
     },
   );
 
+  server.decorate(
+    "requireStaff",
+    async function (req: FastifyRequest, res: FastifyReply) {
+      try {
+        const { id } = req.user;
+        const existingUser = await prisma.user.findUnique({
+          where: {
+            id,
+          },
+          select: {
+            role: true,
+          },
+        });
+        if (!existingUser)
+          return res.status(401).send({ error: "Usuário não encontrado" });
+        if (
+          existingUser.role !== Role.ADMIN &&
+          existingUser.role !== Role.VIEWER
+        )
+          return res
+            .status(403)
+            .send({ error: "Você não tem permissão de acesso" });
+      } catch (error) {
+        req.log.error(error);
+        return res
+          .status(500)
+          .send({ error: "Erro interno ao verificar permissões" });
+      }
+    },
+  );
+
   await server.register(projectRoutes);
   await server.register(userRoute);
   await server.register(categoryRoutes);
