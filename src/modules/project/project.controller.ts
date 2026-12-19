@@ -50,7 +50,7 @@ export async function postProject(req: FastifyRequest, res: FastifyReply) {
           .send({ error: "Já existe um projeto com este título" });
       if (error.code === "P2003")
         return res
-          .status(409)
+          .status(400)
           .send({ error: "Categoria informada não encontrada" });
     }
     req.log.error(error);
@@ -58,7 +58,24 @@ export async function postProject(req: FastifyRequest, res: FastifyReply) {
   }
 }
 
-export async function getProjects(req: FastifyRequest, res: FastifyReply) {
+export async function getProjectsPublic(
+  req: FastifyRequest,
+  res: FastifyReply,
+) {
+  try {
+    const projects = await prisma.project.findMany({
+      orderBy: { createdAt: "desc" },
+      include: { category: true },
+      where: { published: true },
+    });
+    return res.status(200).send(projects);
+  } catch (error) {
+    req.log.error(error);
+    return res.status(500).send({ error: "Erro interno ao buscar projetos" });
+  }
+}
+
+export async function getAdminProjects(req: FastifyRequest, res: FastifyReply) {
   try {
     const parsedQuery = ProjectQuerySchema.safeParse(req.query);
     if (!parsedQuery.success) {
@@ -89,7 +106,28 @@ export async function getProjectBySlug(req: FastifyRequest, res: FastifyReply) {
         error: parsedSlug.error.issues[0]?.message ?? "Dados inválidos",
       });
     const getProject = await prisma.project.findUnique({
-      where: { slug: parsedSlug.data.slug },
+      where: { slug: parsedSlug.data.slug, published: true },
+      include: { category: true },
+    });
+    if (!getProject) {
+      return res.status(404).send({ error: "Projeto não encontrado!" });
+    }
+    return res.status(200).send(getProject);
+  } catch (error) {
+    req.log.error(error);
+    return res.status(500).send({ error: "Erro interno ao buscar projeto" });
+  }
+}
+
+export async function getProjectById(req: FastifyRequest, res: FastifyReply) {
+  try {
+    const parsedId = ProjectIdParamsSchema.safeParse(req.params);
+    if (!parsedId.success)
+      return res.status(400).send({
+        error: parsedId.error.issues[0]?.message ?? "Dados inválidos",
+      });
+    const getProject = await prisma.project.findUnique({
+      where: { id: parsedId.data.id },
       include: { category: true },
     });
     if (!getProject) {
@@ -110,12 +148,14 @@ export async function updateProjectById(
     const parsedId = ProjectIdParamsSchema.safeParse(req.params);
     if (!parsedId.success)
       return res.status(400).send({
-        error: "Dados inválidos",
+        error: parsedId.error.issues[0]?.message ?? "Dados inválidos",
       });
 
     const parsedBody = ProjectPatchSchema.safeParse(req.body);
     if (!parsedBody.success)
-      return res.status(400).send(parsedBody.error.issues);
+      return res.status(400).send({
+        error: parsedBody.error.issues[0]?.message ?? "Dados inválidos",
+      });
     if (Object.keys(parsedBody.data).length === 0)
       return res.status(400).send({
         error:

@@ -1,8 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import {
   deleteProject,
+  getAdminProjects,
+  getProjectById,
   getProjectBySlug,
-  getProjects,
+  getProjectsPublic,
   postProject,
   updateProjectById,
 } from "./project.controller.js";
@@ -15,8 +17,8 @@ export async function projectRoutes(app: FastifyInstance) {
     postProject,
   );
 
-  // GET PROJECT ROUTE, where published field is optional but safeParsed through zodSchema //
-  app.get("/projects", getProjects);
+  // GET PROJECT PUBLIC ROUTE //
+  app.get("/projects", getProjectsPublic);
 
   // GET PROJECT ROUTE through :slug //
   app.get("/projects/:slug", getProjectBySlug);
@@ -33,5 +35,21 @@ export async function projectRoutes(app: FastifyInstance) {
     "/projects/:id",
     { onRequest: [app.authenticate, app.requireAdmin] },
     deleteProject,
+  );
+
+  // ADMIN ROUTES: REQUIRED ROLE EQUAL ADMIN OR VIEWER //
+
+  // GET PROJECT ADMIN ROUTE, where published field is optional but safeParsed through zodSchema //
+  app.get(
+    "/admin/projects",
+    { onRequest: [app.authenticate, app.requireStaff] },
+    getAdminProjects,
+  );
+
+  // GET PROJECT ROUTE through :id //
+  app.get(
+    "/admin/projects/:id",
+    { onRequest: [app.authenticate, app.requireStaff] },
+    getProjectById,
   );
 }
