@@ -70,6 +70,31 @@ export async function getCategories(req: FastifyRequest, res: FastifyReply) {
   }
 }
 
+export async function getAdminCategories(
+  req: FastifyRequest,
+  res: FastifyReply,
+) {
+  try {
+    const categories = await prisma.category.findMany({
+      orderBy: { title: "asc" },
+      select: {
+        _count: {
+          select: {
+            projects: true,
+          },
+        },
+        id: true,
+        title: true,
+        slug: true,
+      },
+    });
+    return res.status(200).send(categories);
+  } catch (error) {
+    req.log.error(error);
+    return res.status(500).send({ error: "Erro interno ao buscar categorias" });
+  }
+}
+
 export async function editCategory(req: FastifyRequest, res: FastifyReply) {
   try {
     const safeParseId = CategoryIdParamsSchema.safeParse(req.params);
