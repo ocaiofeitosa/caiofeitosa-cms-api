@@ -4,6 +4,7 @@ import {
   postCategory,
   editCategory,
   deleteCategory,
+  getAdminCategories,
 } from "./category.controller.js";
 
 export async function categoryRoutes(app: FastifyInstance) {
@@ -29,5 +30,12 @@ export async function categoryRoutes(app: FastifyInstance) {
       onRequest: [app.authenticate, app.requireAdmin],
     },
     deleteCategory,
+  );
+
+  //** ROTA ADMIN DE GET CATEGORIES */
+  app.get(
+    "/admin/categories",
+    { onRequest: [app.authenticate, app.requireStaff] },
+    getAdminCategories,
   );
 }
